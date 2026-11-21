@@ -1,14 +1,3 @@
-"""
-DESAFIO B - Trabalho 1: Consulta de minicursos (Locust / Python)
-
-Mistura exigida pelo Guia do Aluno:
-  - GET /api/cursos   : 70% (peso 7) -> HTTP 200, total == 3 e presença de um curso esperado ('Python')
-  - GET /api/cursos/1 : 30% (peso 3) -> HTTP 200, id == 1, nome == 'Python' e vagas == 2
-
-Metas:
-  - Com 20 usuários (carga nominal): p95 <= 500 ms e falhas <= 1%
-  - Recuperação: após o estresse, voltar a p95 <= 500 ms e falhas <= 1% em até 30 s com 20 usuários
-"""
 from locust import HttpUser, between, task
 
 

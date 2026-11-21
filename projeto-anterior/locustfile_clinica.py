@@ -1,17 +1,3 @@
-"""
-Trabalho 1 - Projeto Anterior: Clínica Agenda (API Django REST)
-
-Endpoints avaliados:
-  - GET  /api/agendamentos/especialidades/          (peso 7 - 35%)
-  - GET  /api/agendamentos/horarios/?status=DISPONIVEL (peso 7 - 35%)
-  - GET  /api/usuarios/especialistas/               (peso 3 - 15%)
-  - GET  /api/agendamentos/consultas/ (com JWT)     (peso 3 - 15%)
-
-Metas (SLA definidas pela equipe para a carga nominal de 20 usuários):
-  - p95 <= 600 ms
-  - falhas técnicas <= 1%
-  - Recuperação para p95 <= 600 ms após o patamar de estresse (60 usuários)
-"""
 import itertools
 import threading
 from locust import HttpUser, between, task

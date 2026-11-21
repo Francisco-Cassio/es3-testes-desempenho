@@ -1,19 +1,3 @@
-"""
-DESAFIO A - Trabalho 1: abertura da matrícula 2026.2 (Locust / Python)
-
-Cenário: Às 19h a coordenação libera a matrícula e até 200 alunos entram no portal.
-Endpoints testados:
-  - GET  /api/disciplinas                  (peso 5 - 50%)
-  - POST /api/matriculas                   (peso 3 - 30%)
-  - GET  /api/matriculas/<id>/comprovante  (peso 2 - 20%)
-
-Metas da coordenação (SLA no teste de carga - 100 alunos por 2 min):
-  - p95 geral <= 800 ms
-  - p95 do comprovante <= 1500 ms (1,5 s)
-  - erros técnicos (5xx, timeout) < 1%
-  - respostas 409 e 422 são regras de negócio válidas (não contam como falha técnica)
-  - nunca pode haver vagas negativas em nenhuma disciplina
-"""
 import itertools
 import os
 import random
@@ -28,7 +12,6 @@ SLA_ERRO_TECNICO_MAX = 0.01
 _lock_aluno = threading.Lock()
 _contador_alunos = itertools.count(1)
 
-# Contadores separados para regras de negócio (409 e 422) e auditoria de integridade
 CONTAGEM_NEGOCIO = {
     "201_matriculado": 0,
     "409_conflito_ou_vagas": 0,
@@ -37,7 +20,6 @@ CONTAGEM_NEGOCIO = {
     "vagas_negativas_detectadas": 0,
 }
 
-# Combinações válidas sem choque de horário (SEG-19h tem ES3 e RED, então nunca juntas)
 GRADES_SEM_CHOQUE = [
     ["ES3", "BD2", "PW2"],
     ["RED", "IHC", "EMP"],
@@ -49,7 +31,6 @@ GRADES_SEM_CHOQUE = [
 
 
 def proximo_aluno():
-    """Garante um aluno distinto (20260001..20260200) para cada usuário virtual."""
     with _lock_aluno:
         idx = ((next(_contador_alunos) - 1) % 200) + 1
         return f"2026{idx:04d}"
@@ -118,11 +99,9 @@ class Aluno(HttpUser):
                     CONTAGEM_NEGOCIO["erros_tecnicos"] += 1
                     resp.failure(f"JSON 201 inválido: {exc}")
             elif resp.status_code == 409:
-                # Regra de negócio esperada: aluno já matriculado ou vagas esgotadas
                 CONTAGEM_NEGOCIO["409_conflito_ou_vagas"] += 1
                 resp.success()
             elif resp.status_code == 422:
-                # Regra de negócio esperada: validação de grade/horário
                 CONTAGEM_NEGOCIO["422_regra_validacao"] += 1
                 resp.success()
             else:
@@ -131,8 +110,6 @@ class Aluno(HttpUser):
 
     @task(2)
     def baixar_comprovante(self):
-        # Caso este VU ainda não tenha obtido id próprio (ex.: vagas esgotadas),
-        # consulta o comprovante #1 caso já exista matrícula no sistema
         alvo_id = self.id_matricula or 1
         with self.client.get(
             f"/api/matriculas/{alvo_id}/comprovante",
@@ -152,7 +129,6 @@ class Aluno(HttpUser):
                     CONTAGEM_NEGOCIO["erros_tecnicos"] += 1
                     resp.failure(f"JSON comprovante inválido: {exc}")
             elif resp.status_code == 404 and self.id_matricula is None:
-                # Antes da primeira matrícula do sistema existir, 404 para id=1 não é falha técnica
                 resp.success()
             else:
                 CONTAGEM_NEGOCIO["erros_tecnicos"] += 1
@@ -160,12 +136,6 @@ class Aluno(HttpUser):
 
 
 class Perfil(LoadTestShape):
-    """
-    Perfis exigidos no Guia do Aluno (seção Desafio A):
-      - carga    : 100 alunos por 2 minutos (120 s)
-      - pico     : 0 -> 200 alunos em até 10 s (rampa de 20/s, sustenta até 60 s, reduz para 20 até 90 s)
-      - estresse : degraus de +50 alunos a cada 25 s até 400 alunos (50, 100, 150, ..., 400)
-    """
     tipo = os.getenv("TIPO_TESTE", "carga")
 
     def tick(self):
@@ -177,7 +147,6 @@ class Perfil(LoadTestShape):
             if t < 15:
                 return (10, 10)
             if t < 60:
-                # Salto brusco até 200 alunos em menos de 10 segundos (taxa 40/s)
                 return (200, 40)
             if t < 90:
                 return (20, 40)

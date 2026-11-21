@@ -1,7 +1,3 @@
-"""
-Inicia o servidor local do Django (Clínica Agenda) na porta 8001 com banco SQLite local
-já populado para os testes de desempenho (Locust) e funcionais (Selenium).
-"""
 import os
 import sys
 from pathlib import Path
